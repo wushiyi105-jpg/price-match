@@ -1,0 +1,40 @@
+{
+  "case_id": "bijia-synthetic-001",
+  "title": "同款比价",
+  "context": "合成输入，仅用于建仓与契约测试；正式任务须替换为真实授权数据并标注来源版本。",
+  "facts": {
+    "synthetic": true,
+    "scenario": "合成样例：同款比价；仅用于建仓与契约测试，不代表真实业务记录",
+    "product": {
+      "sku": "SYN-SKU-001",
+      "title": "合成商品"
+    },
+    "price_records": [
+      {
+        "channel": "合成渠道",
+        "price": 99.0,
+        "currency": "CNY"
+      }
+    ],
+    "reviews": [
+      {
+        "rating": 2,
+        "text": "合成评论"
+      }
+    ],
+    "order": {
+      "order_id": "SYN-ORDER-001",
+      "status": "已签收"
+    }
+  },
+  "sources": [
+    {
+      "name": "同款比价合成样例",
+      "version": "2026-12-10",
+      "note": "synthetic fixture"
+    }
+  ],
+  "user_preferences": [
+    "待阶段 B 由用户输入补充"
+  ]
+}
