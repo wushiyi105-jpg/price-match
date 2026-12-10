@@ -18,7 +18,7 @@ from price_match.domain.gate import GateRejected
 from price_match.domain.model import ModelError
 from price_match.domain.spec import CaseValidationError, canonical_digest
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 app = FastAPI(title="同款比价", version=__version__)
 templates = Jinja2Templates(directory=str(ROOT / "templates"))
 

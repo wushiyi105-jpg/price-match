@@ -246,6 +246,10 @@ def check_output(output: dict[str, Any], facts: dict[str, Any]) -> dict[str, Any
 
     global_numbers: set[Decimal] = set()
     _walk_numbers(facts, global_numbers)
+    # Aggregates only: a single offer's figures must not legitimise another offer's claim.
+    aggregate_numbers: set[Decimal] = set()
+    aggregates = {key: value for key, value in facts.items() if key != "offers"}
+    _walk_numbers(aggregates, aggregate_numbers)
     number_errors: list[str] = []
     texts: list[tuple[str, str]] = [("summary", summary)]
     for item in matches:
@@ -283,7 +287,7 @@ def check_output(output: dict[str, Any], facts: dict[str, Any]) -> dict[str, Any
     for item in matches:
         if not isinstance(item, dict) or item.get("offer_id") not in offers:
             continue
-        allowed = offer_numbers[item["offer_id"]] | global_numbers
+        allowed = offer_numbers[item["offer_id"]] | aggregate_numbers
         for number in numbers_in(_text(item.get("basis"))):
             if number not in allowed:
                 ref_errors.append(f"{item['offer_id']} basis 的数字 {number} 不属于该报价")

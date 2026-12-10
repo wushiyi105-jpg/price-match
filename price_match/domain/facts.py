@@ -12,7 +12,9 @@ from typing import Any
 
 from price_match.domain.spec import normalize_attr
 
-CAPACITY_RE = re.compile(r"(\d+(?:\.\d+)?)\s*(ml|l|g|kg|片|粒|袋|瓶|包|抽|卷|支|双|对)")
+CAPACITY_RE = re.compile(
+    r"(\d+(?:\.\d+)?)\s*(ml|l|g|kg|片|粒|袋|瓶|包|抽|卷|支|双|对)", re.IGNORECASE
+)
 UNIT_BASE = {"ml": ("ml", 1.0), "l": ("ml", 1000.0), "g": ("g", 1.0), "kg": ("g", 1000.0)}
 BUNDLE_TOKENS = ("套装", "组合", "双支", "两件", "2件", "三件", "礼盒", "家庭装")
 CHANNEL_BASE = {"官方旗舰": 90, "平台自营": 85, "第三方专营": 70, "个人卖家": 50}
@@ -29,7 +31,7 @@ def parse_capacity(value: str) -> tuple[float, str] | None:
     if not match:
         return None
     amount = float(match.group(1))
-    unit = match.group(2)
+    unit = match.group(2).lower()
     if unit in UNIT_BASE:
         base_unit, factor = UNIT_BASE[unit]
         return amount * factor, base_unit
