@@ -1,4 +1,4 @@
-"""FastAPI entry point for bijia."""
+"""FastAPI entry point for price_match."""
 from __future__ import annotations
 
 from pathlib import Path
@@ -8,8 +8,8 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
 
-from bijia import __version__
-from bijia.domain.engine import CaseValidationError, build_draft
+from price_match import __version__
+from price_match.domain.engine import CaseValidationError, build_draft
 
 app = FastAPI(title="同款比价", version=__version__)
 templates = Jinja2Templates(directory=str(Path(__file__).resolve().parents[1] / "templates"))

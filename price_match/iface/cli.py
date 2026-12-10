@@ -1,4 +1,4 @@
-"""Typer command line for bijia."""
+"""Typer command line for price_match."""
 from __future__ import annotations
 
 import json
@@ -8,8 +8,8 @@ from typing import Annotated
 import typer
 from rich.console import Console
 
-from bijia import __version__
-from bijia.domain.engine import CaseValidationError, build_draft, load_case
+from price_match import __version__
+from price_match.domain.engine import CaseValidationError, build_draft, load_case
 
 app = typer.Typer(help="同款比价：重「历史价趋势」非实时比价")
 console = Console()
@@ -36,8 +36,8 @@ def intake(
 @app.command()
 def doctor() -> None:
     """Report package and sample availability."""
-    sample = Path(__file__).resolve().parents[2] / "examples" / "bijia-case.json"
-    console.print(f"package=bijia version={__version__}")
+    sample = Path(__file__).resolve().parents[2] / "examples" / "price-match-case.json"
+    console.print(f"package=price_match version={__version__}")
     console.print(f"sample={'ok' if sample.exists() else 'missing'} path={sample}")
     if not sample.exists():
         raise typer.Exit(1)

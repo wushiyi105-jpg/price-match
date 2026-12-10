@@ -20,8 +20,8 @@ The model performs semantic judgement, evidence selection, attribution, routing,
 python -m venv .venv
 . .venv/bin/activate
 pip install -e ".[dev]"
-python -m bijia intake --input examples/bijia-case.json --out draft.json
-uvicorn bijia.iface.web:app --reload
+python -m price_match intake --input examples/price-match-case.json --out draft.json
+uvicorn price_match.iface.web:app --reload
 ```
 
 ## Author

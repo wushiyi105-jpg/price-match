@@ -1,6 +1,6 @@
 # AGENTS.md
 
-本仓属于 `next40-20261210`，任务 ID `next40-13-bijia-20261210`。
+本仓属于 `next40-20261210`，任务 ID `next40-13-price-match-20261210`。
 
 ## 必读
 
@@ -10,8 +10,8 @@
 
 ## 工程入口
 
-- CLI：`python -m bijia intake --input examples/bijia-case.json`
-- Web：`uvicorn bijia.iface.web:app`
+- CLI：`python -m price_match intake --input examples/price-match-case.json`
+- Web：`uvicorn price_match.iface.web:app`
 - 测试：`pytest -q`
 - 静态检查：`ruff check .`
 

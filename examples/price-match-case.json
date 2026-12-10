@@ -1,5 +1,5 @@
 {
-  "case_id": "bijia-synthetic-001",
+  "case_id": "price-match-synthetic-001",
   "title": "同款比价",
   "context": "合成输入，仅用于建仓与契约测试；正式任务须替换为真实授权数据并标注来源版本。",
   "facts": {

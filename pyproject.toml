@@ -3,7 +3,7 @@ requires = ["hatchling>=1.25"]
 build-backend = "hatchling.build"
 
 [project]
-name = "bijia"
+name = "price_match"
 version = "0.1.0"
 description = "同款比价：重「历史价趋势」非实时比价"
 readme = "README.md"
@@ -26,10 +26,10 @@ dev = [
 ]
 
 [project.scripts]
-bijia = "bijia.iface.cli:app"
+price_match = "price_match.iface.cli:app"
 
 [tool.hatch.build.targets.wheel]
-packages = ["bijia"]
+packages = ["price_match"]
 
 [tool.ruff]
 line-length = 100
@@ -39,4 +39,4 @@ target-version = "py310"
 select = ["E", "F", "I", "UP", "B"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["bijia"]
+known-first-party = ["price_match"]
