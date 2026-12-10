@@ -14,6 +14,7 @@ from price_match.domain.render import render_card
 from price_match.domain.spec import (
     ARTIFACT_KIND,
     MODEL_TASK,
+    CaseValidationError,
     canonical_digest,
     validate_case,
 )
@@ -192,6 +193,7 @@ def confirm_review(review: dict[str, Any]) -> dict[str, Any]:
 
 
 __all__ = [
+    "CaseValidationError",
     "GateRejected",
     "apply_edits",
     "build_draft",
