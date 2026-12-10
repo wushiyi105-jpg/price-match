@@ -4,7 +4,11 @@
 
 ## 当前阶段
 
-阶段 A：原创骨架已建立。运行时模型核心路径尚未实现，正式结果不得由规则假装完成。当前 CLI/Web 只提供输入校验、硬事实摘要与 `model_pending` 草稿壳，后续阶段 B 才补齐真实模型调用、确认保存和导出。
+阶段 B：运行时模型已接入核心路径并通过七类门禁。
+
+流程固定为：输入校验 → 程序算硬事实 → 运行时模型确认同款并组织比较 → 七类门禁 → 落库（可改写推荐措辞并重跑门禁）→ 确认 → 导出比较卡。
+未配置模型、超时、非 2xx、空输出或非法 JSON 一律显式失败，不生成正式结果；
+模型输出违反任一门禁同样拒绝落库。
 
 ## 核心模型任务
 
@@ -12,11 +16,37 @@
 
 正式产物：同款价格比较卡
 
-模型负责语义判断、证据选择、归因、分办或生成内容；金额、比率、阈值、资格等硬条件由程序先算，模型不得改写。无模型、超时、非法输出或未知引用时保留输入和失败状态，不伪造成功。
+模型负责两件程序做不到的事：在候选池内确认哪些报价确实是同一件商品（处理套装、旧版、别名等语义），
+以及组织可追溯的选购比较与推荐措辞。金额、优惠、历史分位、渠道评分、候选池由程序先算，模型不得改写。
 
-## 硬事实与来源
+## 硬事实（全部由程序算定）
 
-价格抓取+历史价波动+同款归一 算差价。样例为合成数据，只用于契约测试，不代表实时数据库；正式使用须标注地区、生效日期、版本和来源。
+- 到手价 = 标价 − 优惠明细合计；与申报到手价偏差超过 0.01 元即标记「到手价与优惠明细不一致」，并以重算值参与比较。
+- 单位价：按容量折算每 100ml / 每 100g，套装按标注容量合计，无法解析则不参与。
+- 历史价：历史点数量、最低/最高、中位数、P10、当前价的历史分位、按月斜率与趋势方向（样本少于 4 点判「样本不足」）。
+- 历史低位：≥5 个历史点且当前价 ≤ P10 且 ≤ 中位数 × 0.93。
+- 同款候选池：品牌、型号与全部关键属性一致才进入；关键属性缺失或不符、品牌/型号冲突逐条给出排除理由。
+- 渠道评分与等级：官方旗舰 90 / 平台自营 85 / 第三方专营 70 / 个人卖家 50，退货少于 7 天扣 10、缺货扣 5；A ≥ 85、B ≥ 70、其余 C。
+- 风险标记：到手价不一致、疑似套装或组合装、历史样本不足、疑似异常低价、缺货/预售。
+
+## 七类门禁
+
+| 门禁 | 拦截内容 |
+| --- | --- |
+| G1 结构与长度 | 四键精确、matches 每条四键、summary 80-500 字、维度和话术字段长度 |
+| G2 覆盖 | matches 必须与输入报价一一对应，缺失、重复、多出都拒 |
+| G3 判定 | 品牌/型号冲突必须判不同款；关键属性缺失不得判同款；疑似套装不得判同款；同款必须写明无差异 |
+| G4 数字 | 模型文本中的每个数字都必须能在硬事实里找到出处 |
+| G5 推荐 | 推荐必须落在候选池、判定同款、非缺货；理由 2-4 条、注意事项 1-3 条、维度 ≥3 且不重复 |
+| G6 引用 | 不得引用不存在的报价；单条依据里的数字必须属于该报价或全局硬事实 |
+| G7 措辞 | 话术 3-6 条且渠道合法；禁止「全网最低」「保证正品」「假一赔十」「绕过平台」等承诺 |
+
+## 四项能力
+
+1. **独立接任务**：CLI `run` 与 `POST /reviews` 接受同一份案例 JSON，自行完成全链路。
+2. **可改写**：只允许改写推荐的 reasons / cautions，保存前重跑全部门禁，改后生成新的复核编号（旧编号失效，读回按新编号）。
+3. **可确认**：确认时重算 input / hard_facts / model_output / final 四段摘要，任一不一致即拒绝确认。
+4. **可交付**：`POST /reviews/{id}/card` 与 CLI `export` 输出同款价格比较卡 Markdown，含对照表、结论、推荐、维度说明与核对信息。
 
 ## 快速开始
 
@@ -24,35 +54,66 @@
 python -m venv .venv
 . .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -e ".[dev]"
-python -m price_match intake --input examples/price-match-case.json --out draft.json
+
+export LLM_BASE_URL=https://your-endpoint/v1
+export LLM_MODEL=your-model
+export LLM_API_KEY=...
+export PRICE_MATCH_DB=price-match.sqlite3
+
+python -m price_match intake --input examples/price-match-case.json --out draft.json   # 仅校验
+python -m price_match run --input examples/price-match-case.json --out review.json    # 模型 + 门禁
+python -m price_match show -r PM-XXXXXXXXXXXX
+python -m price_match edit -r PM-XXXXXXXXXXXX --input edits.json
+python -m price_match confirm -r PM-XXXXXXXXXXXX
+python -m price_match export -r PM-XXXXXXXXXXXX --out card.md
 uvicorn price_match.iface.web:app --reload
 ```
 
-- CLI 独立读取 JSON 输入，写出 `model_pending` 草稿，并对缺失字段返回退出码 2。
-- Web 提供 `GET /`、`POST /intake` 与 `GET /healthz`，返回同一领域草稿结构。
-- `python -m price_match doctor` 检查包版本和样例可读性。
+退出码：2 输入无效｜3 模型未配置或调用失败｜4 门禁/确认失败。
 
-## 输入样例
+## 接口
 
-`examples/price-match-case.json` 为合成契约样例，结构包含 `case_id`、`title`、`context`、`facts`、`sources`。请勿把它当作真实业务记录。
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| GET | `/` | 工作台（输入、运行、改写、确认、历史） |
+| GET | `/sample` | 合成样例 |
+| POST | `/intake` | 只做校验与硬事实摘要 |
+| POST | `/reviews` | 跑完整链路并落库 |
+| GET | `/reviews` | 最近复核列表 |
+| GET | `/reviews/{id}` | 完整复核 JSON |
+| GET | `/reviews/{id}/card` | 比较卡 Markdown |
+| POST | `/reviews/{id}/edits` | 改写推荐措辞并重跑门禁 |
+| POST | `/reviews/{id}/confirm` | 校验摘要后确认 |
+| GET | `/healthz` | 健康检查 |
+
+## 样例结果（合成）
+
+6 件报价，4 件进入候选池（O-05 礼盒容量不符、O-06 旧型号排除），价差 80 元；
+推荐 O-03（到手价 329 元、现货）；风险标记 6 项（两处到手价口径不一致、套装、缺货、两处历史样本不足）。
 
 ## 目录
 
 ```text
 price_match/
-  domain/       输入校验与草稿壳
-  iface/        Typer CLI / FastAPI Web
-  templates/    Web 首页
-examples/       合成输入
-docs/           商用标准、AI 能力边界、构建状态
-tests/          契约测试
+  domain/spec.py       输入校验与归一化
+  domain/facts.py      到手价、单位价、历史分位、渠道评级、候选池
+  domain/model.py      运行时模型客户端与 JSON 解析
+  domain/gate.py       七类门禁
+  domain/engine.py     编排、改写、确认、摘要
+  domain/render.py     比较卡渲染
+  domain/store.py      SQLite 复核存储
+  iface/               Typer CLI / FastAPI Web
+  templates/           工作台页面
+examples/              合成输入
+docs/                  商用标准、AI 能力边界、构建状态
+tests/                 领域、门禁、模型、流程测试
 ```
 
 ## 开发边界
 
-- Python 3.10+；依赖用途与运行/开发区分见 `pyproject.toml`。
+- Python 3.10+；依赖见 `pyproject.toml`。
 - 不在仓库内提交真实 Key；`.env.example` 仅列变量名。
-- 阶段 B 起用合成 OpenAI 兼容 HTTP 端点跑通真实模型路径，真实模型效果另行记录。
+- CI 用本地合成 OpenAI 兼容 HTTP 端点跑通真实模型路径，真实模型效果另行记录。
 - 商用标准全文见 `docs/PRODUCT_STANDARD.md`，能力边界见 `docs/AI_CAPABILITIES.md`。
 
 ## 作者

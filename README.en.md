@@ -1,29 +1,45 @@
-# 同款比价
+# Same-item price comparison (price-match)
 
-重「历史价趋势」非实时比价. This repository is an independent task tool for the "电商/零售" domain, not a generic chat wrapper.
+Focuses on **historical price movement**, not live price scraping. An independent tool for the retail domain.
 
 ## Stage
 
-Stage A: original repository skeleton. The runtime model path is not implemented yet. The CLI and Web entry points currently validate input, summarize deterministic facts, and emit a `model_pending` draft only. Stage B will add the real model call, confirmation, persistence, and export.
+Stage B: the runtime model is on the critical path and every answer must pass seven gate families.
+
+Flow: validate input → compute hard facts in code → runtime model confirms same-item candidates and builds the comparison → gates → persist (pick wording may be edited, gates re-run) → confirm → export the card.
+Missing configuration, timeouts, non-2xx, empty or malformed JSON fail loudly; no review is produced.
 
 ## Core model task
 
 > 在价格记录与商品属性中确认同款候选并组织可追溯选购比较
 
-Formal artifact: 同款价格比较卡
+Formal artifact: 同款价格比较卡 (same-item price comparison card).
 
-The model performs semantic judgement, evidence selection, attribution, routing, or generation. Amounts, ratios, thresholds, and eligibility are computed by code first and cannot be rewritten by the model. Missing model configuration, timeouts, invalid output, and unknown references keep an explicit failure state; they never fabricate success.
+## What code computes
+
+Final price from discount lines (mismatch > 0.01 flagged), unit price per 100 ml/g, history statistics (min/max/median/P10/rank/slope/window), historical-low flag,
+the candidate pool (brand + model + every key spec), channel score and grade, and risk flags
+(price mismatch, bundle, thin history, suspiciously low price, out of stock).
+
+## Gates
+
+G1 structure and lengths · G2 one-to-one offer coverage · G3 verdicts constrained by hard facts ·
+G4 every number traceable to facts · G5 legal pick with reasons/cautions/dimensions ·
+G6 no unknown references and per-offer number ownership · G7 wording limits and banned promises.
 
 ## Quick start
 
 ```bash
-python -m venv .venv
-. .venv/bin/activate
 pip install -e ".[dev]"
-python -m price_match intake --input examples/price-match-case.json --out draft.json
+export LLM_BASE_URL=https://your-endpoint/v1
+export LLM_MODEL=your-model
+python -m price_match run --input examples/price-match-case.json --out review.json
+python -m price_match show -r PM-XXXXXXXXXXXX
 uvicorn price_match.iface.web:app --reload
 ```
 
+Exit codes: 2 invalid input, 3 model failure, 4 gate or confirmation failure.
+
 ## Author
 
-Luo Zhizhi · GitHub @wushiyi105-jpg · 15071889700
+罗之之 · GitHub @wushiyi105-jpg · 15071889700

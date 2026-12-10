@@ -1,31 +1,164 @@
 {
   "case_id": "price-match-synthetic-001",
-  "title": "同款比价",
-  "context": "合成输入，仅用于建仓与契约测试；正式任务须替换为真实授权数据并标注来源版本。",
+  "title": "同款面霜六个渠道比价",
+  "context": "合成输入，仅用于建仓与契约测试；正式任务须替换为真实授权数据并标注来源版本。价格与历史点均为构造值，不代表任何真实渠道。",
   "facts": {
     "synthetic": true,
-    "scenario": "合成样例：同款比价；仅用于建仓与契约测试，不代表真实业务记录",
-    "product": {
-      "sku": "SYN-SKU-001",
-      "title": "合成商品"
+    "scenario": "合成样例：同一款面霜在六个渠道的报价、历史价与属性差异",
+    "target": {
+      "item_id": "YQ-C50",
+      "brand": "云栖",
+      "model": "YQ-C50",
+      "category": "护肤面霜",
+      "key_specs": {
+        "容量": "50g",
+        "规格": "单瓶"
+      }
     },
-    "price_records": [
+    "user_needs": {
+      "budget_max": 380,
+      "must_official": false,
+      "deadline": "2026-12-20"
+    },
+    "offers": [
       {
-        "channel": "合成渠道",
-        "price": 99.0,
-        "currency": "CNY"
-      }
-    ],
-    "reviews": [
+        "offer_id": "O-01",
+        "channel": "天猫云栖官方旗舰店",
+        "channel_type": "官方旗舰",
+        "title": "云栖修护面霜 50g 单瓶",
+        "brand": "云栖",
+        "model": "YQ-C50",
+        "specs": {"容量": "50g", "规格": "单瓶"},
+        "list_price": 429.0,
+        "discounts": [
+          {"name": "店铺券", "amount": 50.0},
+          {"name": "平台补贴", "amount": 30.0}
+        ],
+        "final_price": 349.0,
+        "currency": "CNY",
+        "stock_status": "现货",
+        "return_days": 15,
+        "history": [
+          {"date": "2026-09-20", "price": 429.0},
+          {"date": "2026-10-05", "price": 429.0},
+          {"date": "2026-10-18", "price": 409.0},
+          {"date": "2026-11-01", "price": 399.0},
+          {"date": "2026-11-11", "price": 369.0},
+          {"date": "2026-11-25", "price": 399.0},
+          {"date": "2026-12-02", "price": 429.0},
+          {"date": "2026-12-08", "price": 429.0}
+        ]
+      },
       {
-        "rating": 2,
-        "text": "合成评论"
+        "offer_id": "O-02",
+        "channel": "京东自营",
+        "channel_type": "平台自营",
+        "title": "云栖修护面霜 50g",
+        "brand": "云栖",
+        "model": "YQ-C50",
+        "specs": {"容量": "50g", "规格": "单瓶"},
+        "list_price": 439.0,
+        "discounts": [
+          {"name": "满减", "amount": 40.0}
+        ],
+        "final_price": 419.0,
+        "currency": "CNY",
+        "stock_status": "现货",
+        "return_days": 7,
+        "history": [
+          {"date": "2026-09-25", "price": 419.0},
+          {"date": "2026-10-10", "price": 409.0},
+          {"date": "2026-10-24", "price": 399.0},
+          {"date": "2026-11-06", "price": 399.0},
+          {"date": "2026-11-18", "price": 389.0},
+          {"date": "2026-11-30", "price": 399.0},
+          {"date": "2026-12-06", "price": 409.0}
+        ]
+      },
+      {
+        "offer_id": "O-03",
+        "channel": "拼多多云栖品牌店",
+        "channel_type": "第三方专营",
+        "title": "云栖修护面霜 50g 单瓶",
+        "brand": "云栖",
+        "model": "YQ-C50",
+        "specs": {"容量": "50g", "规格": "单瓶"},
+        "list_price": 359.0,
+        "discounts": [
+          {"name": "店铺券", "amount": 30.0}
+        ],
+        "final_price": 339.0,
+        "currency": "CNY",
+        "stock_status": "现货",
+        "return_days": 7,
+        "history": [
+          {"date": "2026-11-02", "price": 399.0},
+          {"date": "2026-11-15", "price": 389.0},
+          {"date": "2026-12-01", "price": 379.0}
+        ]
+      },
+      {
+        "offer_id": "O-04",
+        "channel": "某美妆专营店",
+        "channel_type": "第三方专营",
+        "title": "云栖修护面霜 50g",
+        "brand": "云栖",
+        "model": "YQ-C50",
+        "specs": {"容量": "50g", "规格": "单瓶"},
+        "list_price": 409.0,
+        "discounts": [],
+        "final_price": 409.0,
+        "currency": "CNY",
+        "stock_status": "缺货",
+        "return_days": 7,
+        "history": [
+          {"date": "2026-09-28", "price": 429.0},
+          {"date": "2026-10-19", "price": 419.0},
+          {"date": "2026-11-03", "price": 409.0},
+          {"date": "2026-11-17", "price": 409.0},
+          {"date": "2026-12-04", "price": 409.0}
+        ]
+      },
+      {
+        "offer_id": "O-05",
+        "channel": "天猫云栖官方旗舰店（礼盒）",
+        "channel_type": "官方旗舰",
+        "title": "云栖修护面霜 50g+15g 礼盒装",
+        "brand": "云栖",
+        "model": "YQ-C50",
+        "specs": {"容量": "50g+15g", "规格": "礼盒装"},
+        "list_price": 469.0,
+        "discounts": [
+          {"name": "店铺券", "amount": 40.0}
+        ],
+        "final_price": 429.0,
+        "currency": "CNY",
+        "stock_status": "现货",
+        "return_days": 15,
+        "history": [
+          {"date": "2026-10-01", "price": 469.0},
+          {"date": "2026-11-01", "price": 459.0},
+          {"date": "2026-11-11", "price": 439.0},
+          {"date": "2026-12-03", "price": 469.0}
+        ]
+      },
+      {
+        "offer_id": "O-06",
+        "channel": "二手闲置平台个人卖家",
+        "channel_type": "个人卖家",
+        "title": "云栖修护面霜 旧版 50g 拆封",
+        "brand": "云栖",
+        "model": "YQ-C5",
+        "specs": {"容量": "50g", "规格": "单瓶"},
+        "list_price": 189.0,
+        "discounts": [],
+        "final_price": 189.0,
+        "currency": "CNY",
+        "stock_status": "现货",
+        "return_days": 0,
+        "history": []
       }
-    ],
-    "order": {
-      "order_id": "SYN-ORDER-001",
-      "status": "已签收"
-    }
+    ]
   },
   "sources": [
     {
@@ -35,6 +168,6 @@
     }
   ],
   "user_preferences": [
-    "待阶段 B 由用户输入补充"
+    "预算 380 元以内，接受第三方渠道但要求可退换"
   ]
 }
