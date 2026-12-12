@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="page-head"><div><span class="eyebrow">BYOK</span><h1>模型设置</h1><p>地址与模型名必填；Key 本地加密保存并掩码显示。</p></div><a class="button" href="/workbench">去工作台</a></section>
+<div class="settings-grid">
+  <section class="panel">
+    <h2>运行时模型</h2>
+    <label>Base URL</label><input id="base-url" placeholder="https://api.example.com/v1">
+    <label>模型名</label><input id="model" placeholder="model-name">
+    <label>API Key（留空表示不更新）</label><input id="api-key" type="password" placeholder="sk-…">
+    <div class="row"><button id="btn-save" class="primary">保存</button><button id="btn-probe">探测连通性</button><button id="btn-clear">清除 Key</button></div>
+    <div id="status" class="status"></div>
+  </section>
+  <aside class="panel">
+    <h2>当前状态</h2>
+    <dl id="view" class="kv"><dt>来源</dt><dd>读取中…</dd></dl>
+    <p class="hint">保存后，代理复核优先使用这里的配置；未保存则读取 LLM_BASE_URL / LLM_MODEL / LLM_API_KEY 环境变量。</p>
+  </aside>
+</div>
+{% endblock %}
+{% block scripts %}<script src="/static/settings.js"></script>{% endblock %}

@@ -15,6 +15,7 @@ from price_match.domain.engine import (
     apply_edits,
     build_draft,
     confirm_review,
+    run_agent_review,
     run_review,
 )
 from price_match.domain.gate import GateRejected
@@ -81,6 +82,38 @@ def run(
         f"候选 {review['hard_facts']['counts']['pool']} 件｜"
         f"推荐 {review['model_output']['comparison']['pick']['offer_id']}"
     )
+
+
+@app.command()
+def agent(
+    input_path: Annotated[Path, typer.Option("--input", "-i", exists=True, dir_okay=False)],
+    out: Annotated[Path | None, typer.Option("--out", "-o", dir_okay=False)] = None,
+    db: Annotated[Path | None, typer.Option("--db", dir_okay=False)] = None,
+) -> None:
+    """Model-driven tool loop: query evidence first, then produce the card."""
+    try:
+        review = run_agent_review(load_case(input_path))
+    except CaseValidationError as exc:
+        console.print(f"[red]输入无效：{exc}[/red]")
+        raise typer.Exit(2) from exc
+    except ModelError as exc:
+        console.print(f"[red]模型失败，未生成结果：{exc}[/red]")
+        raise typer.Exit(3) from exc
+    except GateRejected as exc:
+        console.print("[red]模型输出未通过门禁，未生成结果：[/red]")
+        for failure in exc.report["failures"]:
+            console.print(f"  - {failure}")
+        raise typer.Exit(4) from exc
+    conn = store.connect(db or _db_path())
+    try:
+        store.save_review(conn, review)
+    finally:
+        conn.close()
+    if out is not None:
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(json.dumps(review, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    console.print(f"[green]代理复核完成：{review['review_id']}[/green]")
+    console.print(review["plan_explanation"])
 
 
 @app.command()

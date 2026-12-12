@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="hero">
+  <div>
+    <span class="eyebrow">PRICE MATCH · 历史价视角</span>
+    <h1>同一件商品，<br>把六个渠道的价格放回同一张表</h1>
+    <p>程序先算到手价、单位价、历史分位、渠道等级与候选池；运行时模型先查只读工具，再确认同款、解释价差、给出唯一推荐。数字不能编，推荐不能越池。</p>
+    <div class="actions">
+      <a class="button primary" href="/workbench">进入工作台</a>
+      <a class="button" href="/compare">看比价方法</a>
+    </div>
+  </div>
+  <aside class="hero-card">
+    <div class="mini-head"><span>本次复核</span><span class="pill">6 报价</span></div>
+    <ul>
+      <li><b>O-01</b><span>官方旗舰 ¥349.00</span><em>A</em></li>
+      <li><b>O-02</b><span>平台自营 ¥419.00</span><em>A</em></li>
+      <li><b>O-03</b><span>第三方专营 ¥339.00</span><em>B</em></li>
+      <li><b>O-04</b><span>某专营店 ¥409.00 · 缺货</span><em>B</em></li>
+      <li><b>O-05</b><span>礼盒装 ¥429.00 · 排除</span><em>—</em></li>
+      <li><b>O-06</b><span>旧版个人卖家 ¥189.00 · 排除</span><em>C</em></li>
+    </ul>
+    <div class="mini-foot">候选池 4 件 · 价差 ¥80.00 · 推荐候选池内最低现货</div>
+  </aside>
+</section>
+
+<section class="capability-grid">
+  <article><span>01</span><h2>硬事实先算</h2><p>到手价按标价减优惠重算，冲突即标记；单位价、历史 P10、渠道分与候选池全部由程序算定。</p></article>
+  <article><span>02</span><h2>模型先查再判</h2><p>规划器每轮只做一个决定：查哪个工具，或收口。final 之前必须至少成功读一次证据。</p></article>
+  <article><span>03</span><h2>确认可重放</h2><p>确认时逐项重算工具观测并比对 SHA；内容被改、报价被换或门禁失败，一律拒绝定稿。</p></article>
+  <article><span>04</span><h2>BYOK 自有模型</h2><p>地址、模型与 Key 存在本地 SQLite，Key 掩码显示；探测失败明确报错，不静默降级。</p></article>
+</section>
+
+<section class="split">
+  <div>
+    <h2>它不做什么</h2>
+    <p>不做实时爬价，不承诺“全网最低”，不替平台保证正品，不把礼盒、旧版或品牌型号冲突的报价硬凑成同款。</p>
+  </div>
+  <div>
+    <h2>它输出什么</h2>
+    <p>一张可追溯的同款价格比较卡：报价对照表、推荐理由、注意事项、五个维度说明和四类沟通措辞。</p>
+  </div>
+</section>
+{% endblock %}

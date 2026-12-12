@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="page-head">
+  <div><span class="eyebrow">REVIEW DETAIL</span><h1>复核详情</h1><p>比较卡、工具轨迹与四个 SHA 都在同一页。</p></div>
+  <a class="button" href="/workbench">返回工作台</a>
+</section>
+<div class="detail-grid">
+  <section class="panel">
+    <div class="meta" id="meta"><span>复核编号：{{ review_id }}</span></div>
+    <div id="card" class="card-body"><div class="placeholder">读取中…</div></div>
+  </section>
+  <aside class="panel side-panel">
+    <h2>工具轨迹</h2>
+    <div id="trace" class="trace">载入后显示模型每次决策与只读观测。</div>
+    <h2>摘要</h2>
+    <div id="digests" class="digests">—</div>
+    <h2>确认</h2>
+    <button id="btn-confirm" class="primary">确认定稿</button>
+    <div id="status" class="status"></div>
+  </aside>
+</div>
+{% endblock %}
+{% block scripts %}<script>window.REVIEW_ID = "{{ review_id }}";</script><script src="/static/detail.js"></script>{% endblock %}

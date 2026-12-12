@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="page-head"><div><span class="eyebrow">RELIABILITY</span><h1>可靠性说明</h1><p>失败要响，不能拿一份看似完整的卡片糊过去。</p></div></section>
+<section class="reliability-grid">
+  <article class="panel"><h2>模型未配置</h2><p>返回 502 并写明缺少地址或模型名；不会生成 mock 结果，也不会退回规则模板冒充模型。</p></article>
+  <article class="panel"><h2>模型超时 / HTTP 错误</h2><p>单次尝试、显式报错，不静默重试；网页、CLI 与健康检查都能定位原因。</p></article>
+  <article class="panel"><h2>输出不合门禁</h2><p>7 个门禁族任一失败即 409，展示具体 failures；改写推荐措辞后仍要重跑全部门禁。</p></article>
+  <article class="panel"><h2>确认前重放</h2><p>确认时重算全部工具观测，逐字段比对并校验摘要；任一不一致即拒绝确认。</p></article>
+</section>
+<section class="panel table-panel">
+  <h2>四个摘要</h2>
+  <table><thead><tr><th>摘要</th><th>来源</th><th>用途</th></tr></thead><tbody>
+    <tr><td>input</td><td>案例 JSON 规范序列化</td><td>输入版本锁定</td></tr>
+    <tr><td>facts</td><td>程序算定的硬事实</td><td>防止金额、历史与候选池被改写</td></tr>
+    <tr><td>model</td><td>模型最终输出</td><td>锁定判定与措辞</td></tr>
+    <tr><td>final</td><td>输入 + 事实 + 输出 + 改写标记 + 门禁</td><td>确认时重算校验</td></tr>
+  </tbody></table>
+</section>
+{% endblock %}

@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ title }} · {{ version }}</title>
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="brand">
+    <span class="mark">比</span>
+    <div><strong>同款比价</strong><small>先查证据，再给推荐</small></div>
+  </div>
+  <nav>
+    <a href="/">总览</a>
+    <a href="/workbench">工作台</a>
+    <a href="/compare">比价方法</a>
+    <a href="/assistant">模型助手</a>
+    <a href="/settings">模型设置</a>
+    <a href="/about">可靠性</a>
+  </nav>
+</header>
+<main class="shell">
+{% block content %}{% endblock %}
+</main>
+<footer class="site-footer">
+  <span>{{ difference }}｜{{ model_task }}</span>
+  <span>v{{ version }} · 合成样例，不代表真实渠道</span>
+</footer>
+<script src="/static/app.js"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import os
 import sqlite3
 from pathlib import Path
 from typing import Any
@@ -19,6 +20,10 @@ CREATE TABLE IF NOT EXISTS reviews (
     UNIQUE (case_id, input_sha256)
 );
 """
+
+
+def db_path() -> Path:
+    return Path(os.environ.get("PRICE_MATCH_DB", "price-match.sqlite3"))
 
 
 def connect(path: Path | str) -> sqlite3.Connection:

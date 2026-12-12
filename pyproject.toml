@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "price_match"
-version = "0.2.0"
+version = "0.4.0"
 description = "同款比价：重历史价趋势，不做实时比价"
 readme = "README.md"
 requires-python = ">=3.10"

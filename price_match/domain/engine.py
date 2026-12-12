@@ -9,7 +9,22 @@ from typing import Any
 
 from price_match.domain.facts import build_facts
 from price_match.domain.gate import GateRejected, check_output, payload_digest_source, require_pass
-from price_match.domain.model import ModelConfig, Transport, call_model, config_from_env
+from price_match.domain.model import (
+    ModelConfig,
+    Transport,
+    call_model,
+    chat_json,
+    config_from_env,
+    planner_messages,
+)
+from price_match.domain.plan import (
+    PlanError,
+    explain_trace,
+    plan_summary,
+    replay_tools,
+    run_plan,
+    validate_output,
+)
 from price_match.domain.render import render_card
 from price_match.domain.spec import (
     ARTIFACT_KIND,
@@ -49,6 +64,7 @@ def build_draft(case: dict[str, Any]) -> dict[str, Any]:
             "excluded": facts["counts"]["excluded"],
             "risk_flags": facts["counts"]["risk_flags"],
         },
+        "hard_facts": facts,
         "source_refs": [
             {"name": item["name"].strip(), "version": item["version"].strip()}
             for item in case["sources"]
@@ -128,6 +144,47 @@ def run_review(
     return review
 
 
+def planner_decider(
+    facts: dict[str, Any],
+    cfg: ModelConfig,
+    transport: Transport | None = None,
+):
+    def decide(state: dict[str, Any], trace: list[dict[str, Any]]) -> dict[str, Any]:
+        return chat_json(planner_messages(facts, state), cfg, transport)
+
+    return decide
+
+
+def run_agent_review(
+    case: dict[str, Any],
+    decide: Any = None,
+    config: ModelConfig | None = None,
+    transport: Transport | None = None,
+) -> dict[str, Any]:
+    """Model-driven tool loop: tool observations first, then the final card."""
+    validate_case(case)
+    facts = build_facts(case)
+    cfg = config if config is not None else config_from_env()
+    decider = decide if decide is not None else planner_decider(facts, cfg, transport)
+    output, trace = run_plan(facts, case["sources"], decider)
+    report = check_output(output, facts)
+    require_pass(report)
+    review = _assemble(case, facts, output, report, edited=False)
+    review["stage"] = "C"
+    review["plan"] = trace
+    review["plan_summary"] = {**plan_summary(trace), "output_sha256": _digest(output)}
+    review["plan_explanation"] = explain_trace(trace)
+    review["model_meta"] = {
+        "base_url": cfg.base_url,
+        "model": cfg.model,
+        "http_requests": len(trace),
+        "temperature": 0,
+        "mode": "tool-or-final",
+    }
+    review["card_markdown"] = render_card(review)
+    return review
+
+
 def apply_edits(
     review: dict[str, Any],
     reasons: list[str] | None = None,
@@ -174,6 +231,12 @@ def apply_edits(
 def confirm_review(review: dict[str, Any]) -> dict[str, Any]:
     if review.get("status") == "confirmed":
         return review
+    if review.get("plan"):
+        try:
+            replay_tools(review["hard_facts"], review["source_refs"], review["plan"])
+            validate_output(review["hard_facts"], review["model_output"])
+        except (PlanError, GateRejected) as exc:
+            raise ValueError(f"重放工具观测或门禁失败，拒绝确认：{exc}") from exc
     recomputed = _digest(
         {
             "input": review["input_sha256"],
@@ -199,6 +262,8 @@ __all__ = [
     "build_draft",
     "confirm_review",
     "now_text",
+    "planner_decider",
+    "run_agent_review",
     "run_review",
     "payload_digest_source",
 ]

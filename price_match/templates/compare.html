@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="page-head"><div><span class="eyebrow">METHOD</span><h1>同款怎么判定，价差怎么解释</h1><p>先把不可比的东西剔出去，再比较同一件商品。</p></div></section>
+<section class="method-grid">
+  <article class="panel"><h2>1. 硬事实</h2><ul><li>到手价 = 标价 − 优惠明细；与申报价差超过 0.01 元即标记。</li><li>单位价按容量/净含量折算，每 100g 或 100ml 对齐。</li><li>历史 P10 与中位数由程序计算，低于 P10 且低于中位 93% 才称低点。</li></ul></article>
+  <article class="panel"><h2>2. 候选池</h2><ul><li>品牌、型号任一不一致即排除。</li><li>关键属性缺失或数值不同即排除。</li><li>礼盒、组合装、旧版型号不能因为价格低就当作同款。</li></ul></article>
+  <article class="panel"><h2>3. 模型判断</h2><ul><li>每个报价必须给判定、依据与差异说明。</li><li>推荐只能选候选池内、判定同款、且现货的报价。</li><li>数字必须逐字来自硬事实，引用 O 编号必须存在。</li></ul></article>
+</section>
+<section class="panel table-panel">
+  <h2>七个门禁族</h2>
+  <table>
+    <thead><tr><th>门禁</th><th>检查</th><th>失败后果</th></tr></thead>
+    <tbody>
+      <tr><td>G1</td><td>summary、matches、comparison、wordings 结构与长度</td><td>拒绝生成</td></tr>
+      <tr><td>G2</td><td>每个报价恰好一条判定，不重不漏</td><td>拒绝生成</td></tr>
+      <tr><td>G3</td><td>同款/近似/不同款与候选池、套装、异常低价一致</td><td>拒绝生成</td></tr>
+      <tr><td>G4</td><td>所有数字可回溯到硬事实</td><td>拒绝生成</td></tr>
+      <tr><td>G5</td><td>推荐合法、理由与维度说明合规</td><td>拒绝生成</td></tr>
+      <tr><td>G6</td><td>引用编号存在，数字归属正确报价</td><td>拒绝生成</td></tr>
+      <tr><td>G7</td><td>话术渠道覆盖，禁用“全网最低”等表述</td><td>拒绝生成</td></tr>
+    </tbody>
+  </table>
+</section>
+{% endblock %}

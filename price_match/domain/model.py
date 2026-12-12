@@ -8,10 +8,13 @@ from __future__ import annotations
 
 import json
 import os
+import time
 from dataclasses import dataclass
 from typing import Any, Protocol
 
 import httpx
+
+from price_match.domain.spec import MODEL_TASK
 
 SUMMARY_MIN, SUMMARY_MAX = 80, 500
 VERDICTS = ("同款", "近似款", "不同款")
@@ -201,3 +204,121 @@ def call_model(
         "messages": build_payload(case, facts)["messages"],
     })
     return parse_output(_extract_content(body)), 1
+
+
+PLANNER_SYSTEM = (
+    "你是同款比价的规划器。每轮只输出一个 JSON 决策："
+    '{"action":"tool","tool":"工具名","args":{...},"reason":"为什么查"} 或 '
+    '{"action":"final","output":{...},"reason":"为什么可收口"}。'
+    "工具只返回程序已算定的报价、历史、渠道与候选池，不得改写数字或判定边界。"
+    "最多 5 轮；final 前必须至少成功调用一次工具。"
+    "final 必须只有 summary、matches、comparison、wordings："
+    "matches 覆盖每个报价（offer_id、verdict、basis、diff_note），"
+    "comparison 含 dimension_notes 与 pick（offer_id、reasons、cautions），"
+    "wordings 3-6 条（channel、text）。数字逐字来自事实，只输出 JSON。"
+)
+
+
+def _endpoint(base_url: str) -> str:
+    base = base_url.rstrip("/")
+    return base if base.endswith("/chat/completions") else f"{base}/chat/completions"
+
+
+def chat_json(
+    messages: list[dict[str, str]],
+    cfg: ModelConfig,
+    transport: Transport | None = None,
+) -> dict[str, Any]:
+    client = transport or HttpTransport(cfg.timeout)
+    headers = {"Content-Type": "application/json"}
+    if cfg.api_key:
+        headers["Authorization"] = f"Bearer {cfg.api_key}"
+    body = client.post(
+        _endpoint(cfg.base_url),
+        headers,
+        {
+            "model": cfg.model,
+            "temperature": 0,
+            "messages": messages,
+            "response_format": {"type": "json_object"},
+        },
+    )
+    content = _extract_content(body)
+    try:
+        parsed = json.loads(_strip_fence(content))
+    except json.JSONDecodeError as exc:
+        raise ModelOutputError(f"模型输出不是合法 JSON：{exc}") from exc
+    if not isinstance(parsed, dict):
+        raise ModelOutputError("模型输出必须是 JSON 对象")
+    return parsed
+
+
+def probe_model(cfg: ModelConfig | None = None) -> dict[str, Any]:
+    cfg = cfg or config_from_env()
+    started = time.monotonic()
+    try:
+        chat_json(
+            [{"role": "user", "content": "只回复 {\"status\":\"ok\"} 的 JSON。"}],
+            cfg,
+        )
+    except ModelError as exc:
+        return {"status": "failed", "detail": str(exc), "model": cfg.model}
+    return {
+        "status": "ok",
+        "model": cfg.model,
+        "host": cfg.base_url.split("//")[-1].split("/")[0],
+        "elapsed_ms": int((time.monotonic() - started) * 1000),
+    }
+
+
+def _trace_view(trace: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    view = []
+    for item in trace[-4:]:
+        observation = item.get("observation")
+        if isinstance(observation, dict):
+            text = json.dumps(observation, ensure_ascii=False, separators=(",", ":"))
+            if len(text) > 1600:
+                observation = {"truncated": text[:1600]}
+        view.append(
+            {
+                "step": item.get("step"),
+                "action": item.get("action"),
+                "tool": item.get("tool"),
+                "args": item.get("args"),
+                "reason": item.get("reason"),
+                "ok": item.get("ok"),
+                "error": item.get("error"),
+                "observation": observation,
+                "observation_sha256": item.get("observation_sha256"),
+            }
+        )
+    return view
+
+
+def planner_messages(facts: dict[str, Any], state: dict[str, Any]) -> list[dict[str, str]]:
+    payload = {
+        "task": MODEL_TASK,
+        "target": facts["target"],
+        "user_needs": facts["user_needs"],
+        "counts": facts["counts"],
+        "pool": facts["pool"],
+        "offers": [
+            {
+                "offer_id": item["offer_id"],
+                "channel": item["channel"],
+                "channel_type": item["channel_type"],
+                "price_used": item["price_used"],
+                "stock_status": item["stock_status"],
+                "pool": item["pool"],
+                "risks": item["risks"],
+            }
+            for item in facts["offers"]
+        ],
+        "step": state["step"],
+        "tools": state["tools"],
+        "trace": _trace_view(state["trace"]),
+    }
+    return [
+        {"role": "system", "content": PLANNER_SYSTEM},
+        {"role": "user", "content": json.dumps(payload, ensure_ascii=False, separators=(",", ":"))},
+    ]

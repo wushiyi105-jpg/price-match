@@ -4,11 +4,11 @@
 
 ## 当前阶段
 
-阶段 B：运行时模型已接入核心路径并通过七类门禁。
+阶段 C：运行时模型在代理模式下先查只读工具，再确认同款并组织比较；七类门禁、确认重放与七页 UI 齐备。
 
-流程固定为：输入校验 → 程序算硬事实 → 运行时模型确认同款并组织比较 → 七类门禁 → 落库（可改写推荐措辞并重跑门禁）→ 确认 → 导出比较卡。
+流程固定为：输入校验 → 程序算硬事实 → 模型逐轮查工具 → 模型收口 → 七类门禁 → 落库（可改写推荐措辞并重跑门禁）→ 确认重放工具观测与摘要 → 导出比较卡。
 未配置模型、超时、非 2xx、空输出或非法 JSON 一律显式失败，不生成正式结果；
-模型输出违反任一门禁同样拒绝落库。
+模型输出违反任一门禁同样拒绝落库；final 前没有成功工具观测也拒绝。
 
 ## 核心模型任务
 
@@ -43,10 +43,10 @@
 
 ## 四项能力
 
-1. **独立接任务**：CLI `run` 与 `POST /reviews` 接受同一份案例 JSON，自行完成全链路。
-2. **可改写**：只允许改写推荐的 reasons / cautions，保存前重跑全部门禁，改后生成新的复核编号（旧编号失效，读回按新编号）。
-3. **可确认**：确认时重算 input / hard_facts / model_output / final 四段摘要，任一不一致即拒绝确认。
-4. **可交付**：`POST /reviews/{id}/card` 与 CLI `export` 输出同款价格比较卡 Markdown，含对照表、结论、推荐、维度说明与核对信息。
+1. **独立接任务**：CLI `agent` 与 `POST /agent/reviews` 接受同一份案例 JSON，自行规划、执行工具、返回卡片；原 `run` / `POST /reviews` 保留单轮路径。
+2. **先查证据再判断**：7 个只读工具覆盖报价、目标、历史、渠道、候选池与口径；规划器最多 5 轮，final 前必须至少成功调用一次工具。
+3. **可改写、可确认、可重放**：只允许改写推荐 reasons / cautions，保存前重跑全部门禁；确认时逐项重算工具观测并比对内容与 SHA，再校验四段摘要。
+4. **可交付**：`GET /reviews/{id}/card` 与 CLI `export` 输出同款价格比较卡 Markdown；七页 UI 提供总览、工作台、详情、方法、助手、设置与可靠性说明。
 
 ## 快速开始
 
@@ -61,7 +61,8 @@ export LLM_API_KEY=...
 export PRICE_MATCH_DB=price-match.sqlite3
 
 python -m price_match intake --input examples/price-match-case.json --out draft.json   # 仅校验
-python -m price_match run --input examples/price-match-case.json --out review.json    # 模型 + 门禁
+python -m price_match run --input examples/price-match-case.json --out review.json    # 单轮模型 + 门禁
+python -m price_match agent --input examples/price-match-case.json --out review.json  # 工具循环 + 门禁
 python -m price_match show -r PM-XXXXXXXXXXXX
 python -m price_match edit -r PM-XXXXXXXXXXXX --input edits.json
 python -m price_match confirm -r PM-XXXXXXXXXXXX
@@ -75,15 +76,25 @@ uvicorn price_match.iface.web:app --reload
 
 | 方法 | 路径 | 说明 |
 | --- | --- | --- |
-| GET | `/` | 工作台（输入、运行、改写、确认、历史） |
+| GET | `/` | 总览落地页 |
+| GET | `/workbench` | 工作台（输入、运行代理、改写、确认、历史） |
+| GET | `/detail/{id}` | 复核详情（卡片、工具轨迹、四段摘要） |
+| GET | `/compare` | 同款判定与七个门禁族说明 |
+| GET | `/assistant` | 7 个只读工具与规划示例 |
+| GET | `/settings` | BYOK 模型设置 |
+| GET | `/about` | 可靠性边界 |
 | GET | `/sample` | 合成样例 |
 | POST | `/intake` | 只做校验与硬事实摘要 |
-| POST | `/reviews` | 跑完整链路并落库 |
+| POST | `/reviews` | 单轮模型跑完整链路并落库 |
+| POST | `/agent/reviews` | 工具循环：先查证据，再收口并落库 |
 | GET | `/reviews` | 最近复核列表 |
-| GET | `/reviews/{id}` | 完整复核 JSON |
+| GET | `/reviews/{id}` | 完整复核 JSON（含 plan 轨迹） |
 | GET | `/reviews/{id}/card` | 比较卡 Markdown |
 | POST | `/reviews/{id}/edits` | 改写推荐措辞并重跑门禁 |
-| POST | `/reviews/{id}/confirm` | 校验摘要后确认 |
+| POST | `/reviews/{id}/confirm` | 重放工具观测、校验摘要后确认 |
+| GET/POST | `/api/settings` | 读取 / 保存 BYOK 设置 |
+| POST | `/api/settings/probe` | 探测模型连通性 |
+| POST | `/api/settings/clear-key` | 清除已保存 Key |
 | GET | `/healthz` | 健康检查 |
 
 ## 样例结果（合成）
@@ -97,16 +108,20 @@ uvicorn price_match.iface.web:app --reload
 price_match/
   domain/spec.py       输入校验与归一化
   domain/facts.py      到手价、单位价、历史分位、渠道评级、候选池
-  domain/model.py      运行时模型客户端与 JSON 解析
+  domain/tools.py      7 个只读工具与观测摘要
+  domain/plan.py       工具或收口循环、轨迹校验与重放
+  domain/model.py      运行时模型客户端、规划提示与连通性探测
+  domain/ai_settings.py BYOK 设置存储与 Key 封印
   domain/gate.py       七类门禁
-  domain/engine.py     编排、改写、确认、摘要
+  domain/engine.py     编排、代理循环、改写、确认、摘要
   domain/render.py     比较卡渲染
   domain/store.py      SQLite 复核存储
   iface/               Typer CLI / FastAPI Web
-  templates/           工作台页面
+  templates/           七页模板
+  static/              样式与页面脚本
 examples/              合成输入
-docs/                  商用标准、AI 能力边界、构建状态
-tests/                 领域、门禁、模型、流程测试
+docs/                  商用标准、AI 能力边界、页面与自检、构建状态
+tests/                 领域、门禁、模型、代理、流程测试
 ```
 
 ## 开发边界

@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="page-head"><div><span class="eyebrow">MODEL ASSISTANT</span><h1>模型助手</h1><p>它只做程序做不到的确认与解释；数字、候选池与门禁仍由程序负责。</p></div><a class="button" href="/settings">BYOK 设置</a></section>
+<div class="assistant-grid">
+  <section class="panel">
+    <h2>工具清单（只读）</h2>
+    <ul class="tool-list">
+      <li><b>offer_overview</b><span>报价数、候选池、价差与最便宜现货</span></li>
+      <li><b>target_detail</b><span>目标商品、关键属性、预算与截止日</span></li>
+      <li><b>offer_detail</b><span>按 O 编号读报价与到手价</span></li>
+      <li><b>history_detail</b><span>历史点、中位、P10、趋势与低点标记</span></li>
+      <li><b>channel_detail</b><span>渠道评分、等级、退换与风险</span></li>
+      <li><b>pool_detail</b><span>候选池与排除原因</span></li>
+      <li><b>source_lookup</b><span>按 S 序号读口径来源</span></li>
+    </ul>
+  </section>
+  <section class="panel">
+    <h2>一轮规划的样子</h2>
+    <div class="step"><span>1</span><div><b>查 pool_detail</b><p>先确认哪些报价属于候选池，避免把礼盒或旧版当同款。</p></div></div>
+    <div class="step"><span>2</span><div><b>查 O-03 的 history_detail</b><p>检查价格是否在历史低位，解释“现在买”的合理性。</p></div></div>
+    <div class="step"><span>3</span><div><b>查 O-03 的 channel_detail</b><p>核对退换天数、库存与渠道风险，形成推荐注意事项。</p></div></div>
+    <div class="step"><span>4</span><div><b>final</b><p>输出比较卡；门禁检查数字、判定与推荐合法性。</p></div></div>
+    <div class="empty-note">当前为说明页，不发起真实模型请求。运行请到 <a href="/workbench">工作台</a>。</div>
+  </section>
+</div>
+{% endblock %}
