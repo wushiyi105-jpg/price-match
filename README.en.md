@@ -42,4 +42,4 @@ Exit codes: 2 invalid input, 3 model failure, 4 gate or confirmation failure.
 
 ## Author
 
-罗之之 · GitHub @wushiyi105-jpg · 15071889700
+Nathaniel Brooks · GitHub @wuNathaniel Brooks105-jpg · MiltonWouters@outlook.com
