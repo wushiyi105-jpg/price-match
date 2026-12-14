@@ -10,7 +10,7 @@ import typer
 from rich.console import Console
 
 from price_match import __version__
-from price_match.domain import store
+from price_match.domain import ai_settings, store
 from price_match.domain.engine import (
     apply_edits,
     build_draft,
@@ -216,9 +216,9 @@ def doctor() -> None:
     sample = Path(__file__).resolve().parents[2] / "examples" / "price-match-case.json"
     console.print(f"package=price_match version={__version__}")
     console.print(f"sample={'ok' if sample.exists() else 'missing'} path={sample}")
-    base = os.environ.get("LLM_BASE_URL", "")
-    model = os.environ.get("LLM_MODEL", "")
-    console.print(f"model={'configured' if base and model else 'missing'}")
+    view = ai_settings.settings_view()
+    configured = bool(view["base_url"] and view["model"])
+    console.print(f"model={'configured' if configured else 'missing'}")
     if not sample.exists():
         raise typer.Exit(1)
 

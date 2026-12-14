@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.4.1 - 2026-12-14
+
+- PM-R1：确认时从原 case 重建完整硬事实，核对 input/hard SHA、正文与来源；阶段 B/C 严格绑定，
+  C 必须有计划并逐步重放成功/失败工具、唯一末步 final 必须来自原模型稿；summary/解释/调用元信息重建比对。
+- 合法 reasons/cautions 编辑保留原模型稿与规范 SHA，另存编辑终稿、before/after 日志和独立 final SHA；
+  确认先核原稿与日志，再按日志重算终稿。
+- PM-R2：base、Agent、设置与探测每次实时 `effective_config`；外部非空环境变量优先，
+  清除应用 Key 不再携带旧 Bearer，也不误删外部 Key。
+- PM-R3：新增双合法模型结果、实际 Agent 交换、失败恢复、合法编辑与导出证据；
+  逐文件原始字节 SHA/尺寸 manifest，单字节改动可检出。
+- 新增 `tests/test_hardening.py`、`tests/test_settings.py`、`tests/test_evidence.py`。
+
 ## 0.4.0 - 2026-12-12
 
 - 新增 7 个只读工具：报价总览、目标、报价、历史、渠道、候选池与口径来源。

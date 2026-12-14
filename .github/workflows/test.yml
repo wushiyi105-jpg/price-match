@@ -16,6 +16,7 @@ jobs:
         python-version: ["3.10", "3.12"]
     env:
       PRICE_MATCH_SYNTHETIC_EVIDENCE: evidence/synthetic-http-evidence.json
+      PRICE_MATCH_EVIDENCE_DIR: evidence/test-evidence
       PRICE_MATCH_DB: build/price-match.sqlite3
     steps:
       - name: Checkout
@@ -63,6 +64,13 @@ jobs:
         with:
           name: synthetic-evidence-${{ matrix.python-version }}
           path: evidence/synthetic-http-evidence.json
+          if-no-files-found: warn
+      - name: Upload test evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-evidence-${{ matrix.python-version }}
+          path: evidence/test-evidence
           if-no-files-found: warn
       - name: Doctor
         run: python -m price_match doctor

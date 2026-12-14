@@ -11,8 +11,15 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from price_match.domain.model import ModelError, ModelNotConfigured, probe_model
+from price_match.domain.model import ModelConfig, ModelError, ModelNotConfigured, probe_model
 from price_match.domain.store import db_path
+
+ENV_FIELDS = (
+    ("base_url", "LLM_BASE_URL"),
+    ("model", "LLM_MODEL"),
+    ("api_key", "LLM_API_KEY"),
+    ("timeout", "LLM_TIMEOUT_SECONDS"),
+)
 
 
 def _secret() -> bytes:
@@ -72,6 +79,14 @@ class SettingsStore:
             ).fetchone()
         return row or ("", "", "", "")
 
+    def saved_values(self) -> dict[str, str]:
+        base_url, model, sealed, _ = self._row()
+        try:
+            key = unseal(sealed) if sealed else ""
+        except ValueError:
+            key = ""
+        return {"base_url": base_url, "model": model, "api_key": key, "timeout": ""}
+
     def save(self, base_url: str, model: str, api_key: str | None) -> dict[str, Any]:
         sealed = self._row()[2]
         if api_key is not None and api_key.strip():
@@ -96,24 +111,62 @@ class SettingsStore:
             conn.commit()
         return self.view()
 
-    def view(self) -> dict[str, Any]:
-        base_url, model, sealed, updated = self._row()
-        try:
-            key = unseal(sealed) if sealed else ""
-        except ValueError:
-            key = ""
-        source = "database" if base_url or model or sealed else "environment"
-        if source == "environment":
-            base_url = os.getenv("LLM_BASE_URL", "").strip()
-            model = os.getenv("LLM_MODEL", "").strip()
-            key = os.getenv("LLM_API_KEY", "").strip()
+    def resolved(self) -> dict[str, Any]:
+        _, _, _, updated = self._row()
+        saved = self.saved_values()
+        values: dict[str, str] = {}
+        sources: dict[str, str] = {}
+        env_used: list[str] = []
+        for field, name in ENV_FIELDS:
+            env_value = (os.getenv(name) or "").strip()
+            if env_value:
+                values[field] = env_value
+                sources[field] = "environment"
+                env_used.append(name)
+            elif saved[field]:
+                values[field] = saved[field]
+                sources[field] = "app"
+            else:
+                values[field] = ""
+                sources[field] = "none"
         return {
-            "base_url": base_url,
-            "model": model,
-            "key_masked": mask_key(key),
-            "has_key": bool(key),
             "updated_at": updated,
+            "saved": saved,
+            "values": values,
+            "sources": sources,
+            "env_fields": env_used,
+        }
+
+    def view(self) -> dict[str, Any]:
+        resolved = self.resolved()
+        values = resolved["values"]
+        saved = resolved["saved"]
+        sources = resolved["sources"]
+        if sources["base_url"] == "app" and sources["model"] == "app":
+            source = "database"
+        elif any(value == "environment" for value in sources.values()):
+            source = "environment"
+        else:
+            source = "database"
+        timeout = values["timeout"] or "30"
+        return {
+            "base_url": values["base_url"],
+            "model": values["model"],
+            "key_masked": mask_key(values["api_key"]),
+            "has_key": bool(values["api_key"]),
+            "updated_at": resolved["updated_at"],
             "source": source,
+            "effective_base_url": values["base_url"],
+            "effective_model": values["model"],
+            "effective_key_masked": mask_key(values["api_key"]),
+            "effective_timeout": timeout,
+            "effective_source": source,
+            "saved_base_url": saved["base_url"],
+            "saved_model": saved["model"],
+            "saved_key_masked": mask_key(saved["api_key"]),
+            "saved_timeout": saved["timeout"],
+            "sources": sources,
+            "env_fields": resolved["env_fields"],
         }
 
 
@@ -131,40 +184,33 @@ def settings_view() -> dict[str, Any]:
     return SettingsStore().view()
 
 
-def _overlay_env(view: dict[str, Any]) -> dict[str, str | None]:
-    sealed = SettingsStore()._row()[2]
-    saved: dict[str, str | None] = {}
-    for name, value in (
-        ("LLM_BASE_URL", view["base_url"]),
-        ("LLM_MODEL", view["model"]),
-        ("LLM_API_KEY", unseal(sealed) if sealed else ""),
-    ):
-        if value:
-            saved[name] = os.environ.get(name)
-            os.environ[name] = value
-    return saved
+def effective_config() -> ModelConfig:
+    resolved = SettingsStore().resolved()
+    values = resolved["values"]
+    if not values["base_url"] or not values["model"]:
+        raise ModelNotConfigured("LLM_BASE_URL 与 LLM_MODEL 必须配置；未配置时不会生成正式结果")
+    try:
+        timeout = float(values["timeout"] or "30")
+    except (TypeError, ValueError) as exc:
+        raise ModelNotConfigured("LLM_TIMEOUT_SECONDS 必须是数字") from exc
+    if timeout <= 0:
+        raise ModelNotConfigured("LLM_TIMEOUT_SECONDS 必须大于 0")
+    return ModelConfig(
+        base_url=values["base_url"].rstrip("/"),
+        model=values["model"],
+        api_key=values["api_key"],
+        timeout=timeout,
+    )
 
 
 def probe_saved() -> dict[str, Any]:
-    view = settings_view()
-    if not view["base_url"]:
-        raise ModelNotConfigured("尚未保存模型地址")
-    previous = _overlay_env(view)
-    try:
-        result = probe_model()
-    finally:
-        for name, value in previous.items():
-            if value is None:
-                os.environ.pop(name, None)
-            else:
-                os.environ[name] = value
+    cfg = effective_config()
+    result = probe_model(cfg)
     if result.get("status") == "failed":
         raise ModelError(str(result.get("detail", "probe failed")))
     return result
 
 
 def apply_env() -> None:
-    try:
-        _overlay_env(settings_view())
-    except (sqlite3.Error, OSError):
-        return
+    """Compatibility shim: configuration is resolved live, never injected globally."""
+    return None

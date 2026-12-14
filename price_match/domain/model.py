@@ -6,6 +6,7 @@ output must fail loudly — a review can never be produced without a real answer
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import time
@@ -88,6 +89,11 @@ class Transport(Protocol):
         """Return the decoded JSON response body."""
 
 
+def _digest(payload: Any) -> str:
+    text = json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
 def config_from_env(env: dict[str, str] | None = None) -> ModelConfig:
     source = os.environ if env is None else env
     base_url = (source.get("LLM_BASE_URL") or "").strip().rstrip("/")
@@ -101,6 +107,13 @@ def config_from_env(env: dict[str, str] | None = None) -> ModelConfig:
         api_key=source.get("LLM_API_KEY", ""),
         timeout=timeout,
     )
+
+
+def resolve_config() -> ModelConfig:
+    """Resolve the live config on every call; never read a stale process overlay."""
+    from price_match.domain.ai_settings import effective_config
+
+    return effective_config()
 
 
 class HttpTransport:
@@ -145,6 +158,16 @@ def build_payload(case: dict[str, Any], facts: dict[str, Any]) -> dict[str, Any]
             },
         ]
     }
+
+
+def base_request_sha256(case: dict[str, Any], facts: dict[str, Any], model: str) -> str:
+    return _digest(
+        {
+            "model": model,
+            "temperature": 0,
+            "messages": build_payload(case, facts)["messages"],
+        }
+    )
 
 
 def _extract_content(response: dict[str, Any]) -> str:
@@ -193,12 +216,12 @@ def call_model(
     transport: Transport | None = None,
 ) -> tuple[dict[str, Any], int]:
     """Return (parsed_output, http_requests)."""
-    cfg = config or config_from_env()
+    cfg = config or resolve_config()
     client = transport or HttpTransport(cfg.timeout)
     headers = {"Content-Type": "application/json"}
     if cfg.api_key:
         headers["Authorization"] = f"Bearer {cfg.api_key}"
-    body = client.post(f"{cfg.base_url}/chat/completions", headers, {
+    body = client.post(_endpoint(cfg.base_url), headers, {
         "model": cfg.model,
         "temperature": 0,
         "messages": build_payload(case, facts)["messages"],

@@ -138,7 +138,6 @@ def create_review(case: dict[str, Any]) -> dict[str, Any]:
 
 @app.post("/agent/reviews")
 def create_agent_review(case: dict[str, Any]) -> dict[str, Any]:
-    ai_settings.apply_env()
     try:
         review = run_agent_review(case)
     except CaseValidationError as exc:
