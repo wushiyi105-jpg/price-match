@@ -94,15 +94,24 @@ def _manifest(root: Path) -> dict[str, Any]:
     }
 
 
+def _verify(root: Path, manifest: dict[str, Any]) -> dict[str, Any]:
+    mismatches = []
+    for entry in manifest["files"]:
+        data = (root / entry["name"]).read_bytes()
+        if len(data) != entry["bytes"] or hashlib.sha256(data).hexdigest() != entry["sha256"]:
+            mismatches.append(entry["name"])
+    return {"mismatches": len(mismatches), "mismatch_details": mismatches}
+
+
 def test_manifest_hashes_original_bytes_and_detects_byte_change(tmp_path: Path) -> None:
     path = tmp_path / "base-a-record.json"
     path.write_bytes(b'{"a":1}\n')
     manifest = _manifest(tmp_path)
-    assert manifest["mismatches"] == 0
+    assert _verify(tmp_path, manifest)["mismatches"] == 0
     changed = bytearray(path.read_bytes())
     changed[-2] ^= 0x01
     path.write_bytes(bytes(changed))
-    assert _manifest(tmp_path)["mismatches"] == 1
+    assert _verify(tmp_path, manifest)["mismatches"] == 1
 
 
 def test_remote_evidence(
@@ -251,6 +260,7 @@ def test_remote_evidence(
     )
 
     manifest = _manifest(root)
+    manifest.update(_verify(root, manifest))
     _write_json(root, "manifest.json", manifest)
     assert manifest["mismatches"] == 0
     assert manifest["files"]

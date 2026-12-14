@@ -53,6 +53,7 @@ def build_draft(case: dict[str, Any]) -> dict[str, Any]:
     return {
         "schema_version": "0.2",
         "case_id": case["case_id"].strip(),
+        "title": case["title"].strip(),
         "status": "model_pending",
         "stage": "bootstrap",
         "artifact_kind": ARTIFACT_KIND,
