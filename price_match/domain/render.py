@@ -112,6 +112,11 @@ def render_card(review: dict[str, Any]) -> str:
         f"- 摘要：input {review['input_sha256'][:8]} / facts {review['hard_facts_sha256'][:8]} / "
         f"model {review['model_output_sha256'][:8]} / final {review['final_sha256'][:8]}"
     )
+    original_sha = review.get("original_output_sha256", review["model_output_sha256"])
+    lines.append(
+        f"- 来源：原模型稿 {original_sha[:8]}｜编辑终稿 {review['model_output_sha256'][:8]}｜"
+        f"编辑 {review.get('edit_count', 0)} 处"
+    )
     lines.append("")
     lines.append("金额、折扣、历史分位、渠道评分与同款候选池均由程序算定；模型只负责同款确认与比较组织。")
     return "\n".join(lines)

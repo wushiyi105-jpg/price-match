@@ -10,6 +10,7 @@ async function loadDetail() {
   $("digests").innerHTML =
     `input ${review.input_sha256.slice(0, 12)}<br>` +
     `facts ${review.hard_facts_sha256.slice(0, 12)}<br>` +
+    `original ${(review.original_output_sha256 || review.model_output_sha256).slice(0, 12)}<br>` +
     `model ${review.model_output_sha256.slice(0, 12)}<br>` +
     `final ${review.final_sha256.slice(0, 12)}`;
   $("trace").textContent = review.plan_explanation || "该复核没有工具轨迹。";
